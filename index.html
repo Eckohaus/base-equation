@@ -5,19 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AMRE Base Equation // Diagnostic UI</title>
     <style>
-        /* Baseline styling for the prototype environment */
         body {
             background-color: #0d1117;
             color: #c9d1d9;
-            font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
             padding: 40px;
             margin: 0;
         }
-        header {
-            border-bottom: 1px solid #30363d;
-            padding-bottom: 20px;
-            margin-bottom: 30px;
-        }
+        header { border-bottom: 1px solid #30363d; padding-bottom: 20px; margin-bottom: 30px; }
         h1 { margin: 0; font-size: 1.5rem; color: #58a6ff; }
         p.subtitle { margin: 5px 0 0 0; color: #8b949e; font-size: 0.9rem; }
     </style>
@@ -26,103 +21,123 @@
 
     <header>
         <h1>AMRE Diagnostic // Base Equation Matrix</h1>
-        <p class="subtitle">Fetching blueprint from logic_matrix.json</p>
+        <p class="subtitle">Live Differential Calculus Evaluator (Two-Stage)</p>
     </header>
 
     <amre-base-equation></amre-base-equation>
 
     <script type="module">
-        // Define the Custom Element
         class AMREBaseEquation extends HTMLElement {
             constructor() {
                 super();
-                // Attach a shadow DOM to keep styles and logic strictly isolated
                 this.attachShadow({ mode: 'open' });
             }
 
-            // Called instantly when the component is injected into the HTML
             async connectedCallback() {
-                this.renderLoading();
+                // Initialize with default values
+                this.renderUI(1.0824, 1.0813);
+            }
+
+            // The core mathematical engine (Translating the XLSX logic)
+            calculateMatrix(high, low) {
+                const diff = high - low;
                 
-                try {
-                    // Fetch the mathematical blueprint we just pushed to GitHub
-                    const response = await fetch('./logic_matrix.json');
-                    if (!response.ok) throw new Error("Matrix fetch failed");
-                    
-                    const matrix = await response.json();
-                    this.renderUI(matrix);
-                } catch (error) {
-                    this.renderError(error);
-                }
+                // Wave derivations
+                const w1 = diff;
+                const w2 = w1 * 1.14;
+                const w3 = w2 * 1.14;
+                const w4 = w3 * 1.14;
+                const w5 = w4 * 1.14;
+                
+                // Lambda power calculation
+                const lambda_pow = Math.pow(diff, 0.00185785) / 10000;
+
+                // Output targets
+                const c13 = ((high + low) / 2) + w5;
+                const c14_attenuation = ((high + low) / 2) - Math.pow(c13, -lambda_pow);
+                const c15 = (high + low) - Math.pow(c13, -lambda_pow);
+
+                const d15 = (c13 + c15) / (c14_attenuation * 10000);
+                const d13 = c13 - d15;
+                const d14 = c15 - c14_attenuation;
+
+                return {
+                    inputs: { high, low },
+                    differential: diff,
+                    exports: {
+                        c13_High_Export: c13,
+                        d13_Low_Export: d13,
+                        d14_Attenuation: d14
+                    }
+                };
             }
 
-            renderLoading() {
-                this.shadowRoot.innerHTML = `<p style="color: #8b949e;">[System] Initiating matrix fetch sequence...</p>`;
-            }
-
-            renderError(error) {
-                this.shadowRoot.innerHTML = `<p style="color: #f85149;">[System Error] ${error.message}. Ensure you are running via a local server.</p>`;
-            }
-
-            renderUI(matrix) {
-                // Extract the initial data endpoints from the JSON to populate the UI
-                const initialHigh = matrix.calculatingVariables.inputs.high;
-                const initialLow = matrix.calculatingVariables.inputs.low;
+            renderUI(initialHigh, initialLow) {
+                // Run Stage 1 (Tab 1)
+                const stage1 = this.calculateMatrix(initialHigh, initialLow);
+                
+                // Run Stage 2 (Tab 2) using Stage 1 exports as inputs
+                const stage2 = this.calculateMatrix(stage1.exports.c13_High_Export, stage1.exports.d13_Low_Export);
 
                 this.shadowRoot.innerHTML = `
                     <style>
-                        .matrix-panel {
-                            background-color: #161b22;
-                            border: 1px solid #30363d;
-                            border-radius: 6px;
-                            padding: 20px;
-                            max-width: 600px;
-                        }
+                        .matrix-panel { background-color: #161b22; border: 1px solid #30363d; border-radius: 6px; padding: 20px; max-width: 800px; }
                         .input-group { margin-bottom: 15px; }
                         label { display: inline-block; width: 60px; color: #8b949e; }
-                        input {
-                            background-color: #0d1117;
-                            border: 1px solid #30363d;
-                            color: #c9d1d9;
-                            padding: 8px;
-                            border-radius: 4px;
-                            font-family: inherit;
-                        }
-                        .blueprint-view {
-                            margin-top: 20px;
-                            background: #000;
-                            padding: 15px;
-                            border-radius: 4px;
-                            overflow-x: auto;
-                            color: #3fb950;
-                            font-size: 0.85rem;
-                            border-left: 3px solid #3fb950;
-                        }
+                        input { background-color: #0d1117; border: 1px solid #30363d; color: #c9d1d9; padding: 8px; border-radius: 4px; }
+                        .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+                        .stage-box { background: #000; padding: 15px; border-radius: 4px; border-left: 3px solid #3fb950; font-size: 0.85rem; }
+                        .stage-title { color: #3fb950; margin-top: 0; border-bottom: 1px solid #333; padding-bottom: 5px; }
+                        .val { color: #58a6ff; }
                     </style>
 
                     <div class="matrix-panel">
                         <div class="input-group">
                             <label>HIGH</label>
-                            <input type="number" step="0.0001" value="${initialHigh}" id="high-val">
+                            <input type="number" step="0.0001" value="${initialHigh}" id="input-high">
                         </div>
                         <div class="input-group">
                             <label>LOW</label>
-                            <input type="number" step="0.0001" value="${initialLow}" id="low-val">
+                            <input type="number" step="0.0001" value="${initialLow}" id="input-low">
                         </div>
                         
-                        <div class="blueprint-view">
-                            // Matrix Loaded Successfully
-                            <br><br>
-                            ${JSON.stringify(matrix.calculatingVariables.outputTarget, null, 2)}
+                        <div class="results-grid">
+                            <div class="stage-box">
+                                <h3 class="stage-title">STAGE 1: Calculating Variables</h3>
+                                Differential: <span class="val">${stage1.differential.toFixed(6)}</span><br><br>
+                                // Export Targets<br>
+                                C13 (Next High): <span class="val">${stage1.exports.c13_High_Export.toFixed(6)}</span><br>
+                                D13 (Next Low): <span class="val">${stage1.exports.d13_Low_Export.toFixed(6)}</span><br>
+                                D14 (Attenuation): <span class="val">${stage1.exports.d14_Attenuation.toFixed(6)}</span>
+                            </div>
+
+                            <div class="stage-box" style="border-left-color: #a371f7;">
+                                <h3 class="stage-title" style="color: #a371f7;">STAGE 2: Inheritance Iteration</h3>
+                                Input High: <span class="val">${stage2.inputs.high.toFixed(6)}</span><br>
+                                Input Low: <span class="val">${stage2.inputs.low.toFixed(6)}</span><br><br>
+                                // Final Targets<br>
+                                Final High Export: <span class="val">${stage2.exports.c13_High_Export.toFixed(6)}</span><br>
+                                Final Low Export: <span class="val">${stage2.exports.d13_Low_Export.toFixed(6)}</span>
+                            </div>
                         </div>
                     </div>
                 `;
+
+                // Add real-time event listeners
+                this.shadowRoot.getElementById('input-high').addEventListener('input', (e) => this.handleUpdate());
+                this.shadowRoot.getElementById('input-low').addEventListener('input', (e) => this.handleUpdate());
+            }
+
+            handleUpdate() {
+                const h = parseFloat(this.shadowRoot.getElementById('input-high').value);
+                const l = parseFloat(this.shadowRoot.getElementById('input-low').value);
+                if (!isNaN(h) && !isNaN(l)) {
+                    this.renderUI(h, l);
+                }
             }
         }
 
-        // Register the transmissible component with the browser
         customElements.define('amre-base-equation', AMREBaseEquation);
     </script>
-
 </body>
 </html>
