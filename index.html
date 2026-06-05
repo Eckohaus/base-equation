@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AMRE Base Equation // Diagnostic UI</title>
+    <style>
+        /* Baseline styling for the prototype environment */
+        body {
+            background-color: #0d1117;
+            color: #c9d1d9;
+            font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+            padding: 40px;
+            margin: 0;
+        }
+        header {
+            border-bottom: 1px solid #30363d;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        h1 { margin: 0; font-size: 1.5rem; color: #58a6ff; }
+        p.subtitle { margin: 5px 0 0 0; color: #8b949e; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>AMRE Diagnostic // Base Equation Matrix</h1>
+        <p class="subtitle">Fetching blueprint from logic_matrix.json</p>
+    </header>
+
+    <amre-base-equation></amre-base-equation>
+
+    <script type="module">
+        // Define the Custom Element
+        class AMREBaseEquation extends HTMLElement {
+            constructor() {
+                super();
+                // Attach a shadow DOM to keep styles and logic strictly isolated
+                this.attachShadow({ mode: 'open' });
+            }
+
+            // Called instantly when the component is injected into the HTML
+            async connectedCallback() {
+                this.renderLoading();
+                
+                try {
+                    // Fetch the mathematical blueprint we just pushed to GitHub
+                    const response = await fetch('./logic_matrix.json');
+                    if (!response.ok) throw new Error("Matrix fetch failed");
+                    
+                    const matrix = await response.json();
+                    this.renderUI(matrix);
+                } catch (error) {
+                    this.renderError(error);
+                }
+            }
+
+            renderLoading() {
+                this.shadowRoot.innerHTML = `<p style="color: #8b949e;">[System] Initiating matrix fetch sequence...</p>`;
+            }
+
+            renderError(error) {
+                this.shadowRoot.innerHTML = `<p style="color: #f85149;">[System Error] ${error.message}. Ensure you are running via a local server.</p>`;
+            }
+
+            renderUI(matrix) {
+                // Extract the initial data endpoints from the JSON to populate the UI
+                const initialHigh = matrix.calculatingVariables.inputs.high;
+                const initialLow = matrix.calculatingVariables.inputs.low;
+
+                this.shadowRoot.innerHTML = `
+                    <style>
+                        .matrix-panel {
+                            background-color: #161b22;
+                            border: 1px solid #30363d;
+                            border-radius: 6px;
+                            padding: 20px;
+                            max-width: 600px;
+                        }
+                        .input-group { margin-bottom: 15px; }
+                        label { display: inline-block; width: 60px; color: #8b949e; }
+                        input {
+                            background-color: #0d1117;
+                            border: 1px solid #30363d;
+                            color: #c9d1d9;
+                            padding: 8px;
+                            border-radius: 4px;
+                            font-family: inherit;
+                        }
+                        .blueprint-view {
+                            margin-top: 20px;
+                            background: #000;
+                            padding: 15px;
+                            border-radius: 4px;
+                            overflow-x: auto;
+                            color: #3fb950;
+                            font-size: 0.85rem;
+                            border-left: 3px solid #3fb950;
+                        }
+                    </style>
+
+                    <div class="matrix-panel">
+                        <div class="input-group">
+                            <label>HIGH</label>
+                            <input type="number" step="0.0001" value="${initialHigh}" id="high-val">
+                        </div>
+                        <div class="input-group">
+                            <label>LOW</label>
+                            <input type="number" step="0.0001" value="${initialLow}" id="low-val">
+                        </div>
+                        
+                        <div class="blueprint-view">
+                            // Matrix Loaded Successfully
+                            <br><br>
+                            ${JSON.stringify(matrix.calculatingVariables.outputTarget, null, 2)}
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // Register the transmissible component with the browser
+        customElements.define('amre-base-equation', AMREBaseEquation);
+    </script>
+
+</body>
+</html>

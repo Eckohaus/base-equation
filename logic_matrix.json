@@ -1,0 +1,41 @@
+{
+  "calculatingVariables": {
+    "inputs": {
+      "high": 1.0824,
+      "low": 1.0813
+    },
+    "differential": {
+      "d2_input": "inputs.high - inputs.low"
+    },
+    "waves": {
+      "w1_c5": "differential.d2_input",
+      "w2_c6": "waves.w1_c5 * 1.14",
+      "w3_c7": "waves.w2_c6 * 1.14",
+      "w4_c8": "waves.w3_c7 * 1.14",
+      "w5_c9": "waves.w4_c8 * 1.14",
+      "lambda_pow_c10": "(differential.d2_input ^ 0.00185785) / (100 * 100)"
+    },
+    "outputTarget": {
+      "c13": "((inputs.high + inputs.low) / 2) + waves.w5_c9",
+      "c14_attenuation": "((inputs.high + inputs.low) / 2) - (outputTarget.c13 ^ -waves.lambda_pow_c10)",
+      "c15": "(inputs.high + inputs.low) - (outputTarget.c13 ^ -waves.lambda_pow_c10)",
+      "d15": "(outputTarget.c13 + outputTarget.c15) / (outputTarget.c14_attenuation * (100 * 100))",
+      "d13": "outputTarget.c13 - outputTarget.d15",
+      "d14": "outputTarget.c15 - outputTarget.c14_attenuation"
+    },
+    "exports": {
+      "e10": "inputs.high",
+      "e11": "inputs.low",
+      "e12_to_tab2_high": "outputTarget.c13",
+      "e13": "outputTarget.d14",
+      "e14_to_tab2_low": "outputTarget.d13"
+    }
+  },
+  "calculatingVariables_2": {
+    "inputs": {
+      "high": "calculatingVariables.exports.e12_to_tab2_high",
+      "low": "calculatingVariables.exports.e14_to_tab2_low"
+    },
+    "logic": "Inherits exact structural array from calculatingVariables using the newly derived inputs."
+  }
+}
